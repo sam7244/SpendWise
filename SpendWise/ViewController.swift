@@ -1,19 +1,4 @@
-//
-//  ViewController.swift
-//  SpendWise
-//
-//  Created by Shamith Kumar Jain on 25/06/26.
-//
-
+// ViewController.swift is unused — SpendWise uses SwiftUI views.
+// Kept in project to avoid Xcode reference errors until project.pbxproj is updated.
 import UIKit
-
-class ViewController: UIViewController {
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        // Do any additional setup after loading the view.
-    }
-
-
-}
-
+class ViewController: UIViewController {}

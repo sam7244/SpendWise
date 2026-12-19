@@ -1,0 +1,56 @@
+name: PR checks — Lint and code quality
+
+on:
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  swiftlint:
+    name: SwiftLint
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install SwiftLint
+        run: brew install swiftlint
+
+      - name: Run SwiftLint
+        run: swiftlint lint --strict --reporter github-actions-logging
+
+  check-todo-fixme:
+    name: Check for TODO / FIXME
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Count TODO and FIXME
+        run: |
+          COUNT=$(grep -r "TODO\|FIXME" --include="*.swift" . | grep -v ".build" | wc -l | tr -d ' ')
+          echo "Found $COUNT TODO/FIXME comments"
+          if [ "$COUNT" -gt "10" ]; then
+            echo "⚠️ More than 10 unresolved TODO/FIXME comments — please address before merging"
+            exit 1
+          fi
+
+  check-print-statements:
+    name: Check for print() statements
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for print() usage
+        run: |
+          COUNT=$(grep -r "^\s*print(" --include="*.swift" SpendWise/ | wc -l | tr -d ' ')
+          if [ "$COUNT" -gt "0" ]; then
+            echo "❌ Found $COUNT print() statement(s) — use os.Logger instead"
+            grep -rn "^\s*print(" --include="*.swift" SpendWise/
+            exit 1
+          else
+            echo "✅ No print() statements found"
+          fi

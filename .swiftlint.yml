@@ -1,0 +1,119 @@
+# SwiftLint configuration for SpendWise
+
+included:
+  - SpendWise
+  - SpendWiseTests
+
+excluded:
+  - SpendWise/Resources
+  - .build
+  - Pods
+
+opt_in_rules:
+  - array_init
+  - closure_end_indentation
+  - closure_spacing
+  - collection_alignment
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_first_not_nil
+  - discouraged_object_literal
+  - empty_collection_literal
+  - empty_count
+  - empty_string
+  - enum_case_associated_values_count
+  - explicit_init
+  - extension_access_modifier
+  - fallthrough
+  - fatal_error_message
+  - first_where
+  - identical_operands
+  - joined_default_parameter
+  - last_where
+  - legacy_multiple
+  - literal_expression_end_indentation
+  - lower_acl_than_parent
+  - modifier_order
+  - multiline_arguments
+  - multiline_function_chains
+  - multiline_literal_brackets
+  - multiline_parameters
+  - operator_usage_whitespace
+  - optional_enum_case_matching
+  - prefer_self_type_over_type_of_self
+  - prefer_zero_over_explicit_init
+  - redundant_nil_coalescing
+  - redundant_type_annotation
+  - sorted_first_last
+  - toggle_bool
+  - trailing_closure
+  - unneeded_parentheses_in_closure_argument
+  - vertical_whitespace_closing_braces
+  - yoda_condition
+
+disabled_rules:
+  - todo
+  - trailing_whitespace
+
+line_length:
+  warning: 120
+  error: 150
+  ignores_comments: true
+  ignores_urls: true
+
+file_length:
+  warning: 400
+  error: 600
+
+function_body_length:
+  warning: 50
+  error: 80
+
+type_body_length:
+  warning: 300
+  error: 400
+
+cyclomatic_complexity:
+  warning: 10
+  error: 15
+
+type_name:
+  min_length: 3
+  max_length: 50
+
+identifier_name:
+  min_length: 2
+  max_length: 50
+  excluded:
+    - id
+    - db
+    - pk
+    - url
+
+custom_rules:
+  no_print_statement:
+    name: "No print() statements"
+    regex: '^\s*print\('
+    message: "Use os.Logger instead of print(). See Logger extension in Core/Database/DatabaseManager.swift."
+    severity: error
+
+  no_dispatch_queue_main:
+    name: "No DispatchQueue.main"
+    regex: 'DispatchQueue\.main\.'
+    message: "Use @MainActor or await MainActor.run {} instead of DispatchQueue.main."
+    severity: error
+
+  no_hardcoded_colors:
+    name: "No hardcoded hex colors"
+    regex: 'Color\(hex:'
+    message: "Use semantic colors (Color(.systemBackground) etc.). No hardcoded hex."
+    severity: warning
+
+  no_force_unwrap:
+    name: "No force unwrap"
+    regex: '\w+!'
+    message: "Avoid force unwrap. Use guard let, if let, or provide a default value."
+    severity: warning
+    excluded:
+      - ".*Tests.*"
+      - ".*App\\.swift"

@@ -1,0 +1,52 @@
+/* Localizable.strings — English */
+
+/* Navigation */
+"nav.dashboard" = "Dashboard";
+"nav.transactions" = "Transactions";
+"nav.budget" = "Budget";
+"nav.payment" = "Payment";
+"nav.analytics" = "Analytics";
+"nav.settings" = "Settings";
+
+/* Auth */
+"auth.signin" = "Sign In";
+"auth.signup" = "Create Account";
+"auth.signout" = "Sign Out";
+"auth.email" = "Email";
+"auth.password" = "Password";
+"auth.name" = "Name";
+
+/* Transactions */
+"transaction.add" = "Add Transaction";
+"transaction.title" = "Title";
+"transaction.amount" = "Amount";
+"transaction.note" = "Note";
+"transaction.type.debit" = "Expense";
+"transaction.type.credit" = "Income";
+"transaction.empty.title" = "No Transactions";
+"transaction.empty.subtitle" = "Tap + to add your first transaction";
+
+/* Budget */
+"budget.empty.title" = "No Budgets";
+"budget.empty.subtitle" = "Set budgets to track your spending";
+"budget.overbudget" = "Over budget";
+
+/* Payment */
+"payment.title" = "UPI Payment";
+"payment.amount" = "Amount (₹)";
+"payment.note" = "Note (optional)";
+"payment.pay" = "Pay via UPI";
+"payment.awaiting" = "Waiting for UPI App...";
+"payment.verifying" = "Verifying Payment...";
+"payment.success" = "Payment Successful";
+"payment.failed" = "Payment Failed";
+"payment.timeout" = "Status Unknown";
+"payment.timeout.detail" = "Your bank may settle this within 24 hours.";
+
+/* Sync */
+"sync.offline" = "Offline — changes will sync when connected";
+"sync.syncing" = "Syncing...";
+
+/* Errors */
+"error.generic" = "Something went wrong. Please try again.";
+"error.network" = "No internet connection.";
