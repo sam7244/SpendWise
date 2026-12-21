@@ -34,7 +34,7 @@ enum DeepLinkRouter {
             Logger.auth.error("Auth callback failed: \(error.localizedDescription)")
         }
     }
-
+    
     private static func handleUPICallback(_ url: URL) {
         guard let result = UPICallbackHandler.handle(url: url) else { return }
         Logger.payment.info("UPI callback received for payment \(result.upiPaymentId ?? "unknown")")
