@@ -7,43 +7,85 @@ struct BudgetView: View {
         _viewModel = StateObject(wrappedValue: viewModel())
     }
 
+    private var totalBudget: Double { viewModel.budgetProgress.reduce(0) { $0 + $1.budget.amount } }
+    private var totalSpent: Double { viewModel.budgetProgress.reduce(0) { $0 + $1.spent } }
+    private var overCount: Int { viewModel.budgetProgress.filter(\.isOverBudget).count }
+
     var body: some View {
         NavigationStack {
             Group {
                 if viewModel.isLoading {
                     LoadingView()
                 } else if viewModel.budgetProgress.isEmpty {
-                    VStack(spacing: 8) {
-                        Image(systemName: "chart.pie.fill")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary)
-                            .accessibilityHidden(true)
-                        Text("No Budgets")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                        Text("Set budgets to track your spending")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(32)
+                    EmptyStateView(
+                        systemImage: "chart.pie.fill",
+                        title: "No Budgets",
+                        message: "Set budgets to track your spending"
+                    )
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 12) {
+                        LazyVStack(alignment: .leading, spacing: 12) {
+                            summaryCard
+
+                            Text("By category")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .textCase(.uppercase)
+                                .padding(.horizontal, 4)
+                                .padding(.top, 6)
+
                             ForEach(viewModel.budgetProgress) { item in
                                 BudgetProgressCard(progress: item)
-                                    .padding(.horizontal, 16)
                             }
                         }
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, CardMetrics.screenPadding)
+                        .padding(.bottom, 24)
                     }
-                    .background(Color(.systemGroupedBackground))
                 }
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Budget")
             .navigationBarTitleDisplayMode(.large)
             .task { await viewModel.loadBudgets() }
             .refreshable { await viewModel.loadBudgets() }
         }
+    }
+
+    private var summaryCard: some View {
+        let ratio = totalBudget > 0 ? totalSpent / totalBudget : 0
+        let remaining = totalBudget - totalSpent
+        return HStack(spacing: 20) {
+            RingProgressView(progress: ratio, tint: ratio > 1 ? .red : ratio > 0.85 ? .orange : .accentColor, lineWidth: 14) {
+                VStack(spacing: 0) {
+                    Text("\(Int(ratio * 100))%")
+                        .font(.title2.weight(.bold).monospacedDigit())
+                    Text("used")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 120, height: 120)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Date().formatted(.dateTime.month(.wide)))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text(remaining >= 0 ? "\(remaining.inrFormattedNoDecimal) left" : "\((-remaining).inrFormattedNoDecimal) over")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(remaining >= 0 ? Color.primary : Color.red)
+                Text("\(totalSpent.inrFormattedNoDecimal) of \(totalBudget.inrFormattedNoDecimal) spent")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                if overCount > 0 {
+                    Text(overCount == 1 ? "1 category over budget" : "\(overCount) categories over budget")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: CardMetrics.heroCornerRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }

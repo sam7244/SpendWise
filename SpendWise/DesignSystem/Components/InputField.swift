@@ -20,18 +20,16 @@ struct InputField: View {
             if isSecure {
                 SecureField(placeholder, text: $text)
                     .textContentType(contentType ?? .password)
-                    .padding(12)
-                    .background(Color(.secondarySystemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .padding(14)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             } else {
                 TextField(placeholder, text: $text)
                     .keyboardType(keyboardType)
                     .textContentType(contentType)
                     .textInputAutocapitalization(isEmail ? .never : .sentences)
                     .autocorrectionDisabled(isEmail)
-                    .padding(12)
-                    .background(Color(.secondarySystemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .padding(14)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
         .accessibilityLabel(title)

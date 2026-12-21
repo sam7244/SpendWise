@@ -22,9 +22,11 @@ struct PrimaryButton: View {
                     .font(.headline)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
+            .padding(.vertical, 8)
         }
         .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.roundedRectangle(radius: 16))
+        .controlSize(.large)
         .disabled(isLoading)
         .accessibilityLabel(title)
     }

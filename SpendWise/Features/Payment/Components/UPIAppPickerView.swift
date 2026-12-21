@@ -7,26 +7,38 @@ struct UPIAppPickerView: View {
         UPIApp.installedApps.isEmpty ? [.generic] : UPIApp.installedApps + [.generic]
     }
 
+    private let columns = [GridItem(.adaptive(minimum: 100), spacing: 12)]
+
     var body: some View {
         NavigationStack {
-            List(installedApps) { app in
-                Button {
-                    onSelect(app)
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "indianrupeesign.circle.fill")
-                            .font(.title2)
-                            .foregroundColor(.accentColor)
-                            .accessibilityHidden(true)
-                        Text(app.displayName)
-                            .font(.body)
+            ScrollView {
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(installedApps) { app in
+                        Button {
+                            onSelect(app)
+                        } label: {
+                            VStack(spacing: 10) {
+                                IconBadge(
+                                    systemName: app == .generic ? "qrcode" : "indianrupeesign.circle.fill",
+                                    tint: .accentColor,
+                                    size: 48
+                                )
+                                Text(app.displayName)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.primary)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 110)
+                            .cardStyle(padding: 12)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Pay with \(app.displayName)")
                     }
-                    .padding(.vertical, 4)
                 }
-                .accessibilityLabel("Pay with \(app.displayName)")
+                .padding(CardMetrics.screenPadding)
             }
-            .listStyle(.insetGrouped)
-            .navigationTitle("Choose UPI App")
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("Pay with")
             .navigationBarTitleDisplayMode(.inline)
         }
     }

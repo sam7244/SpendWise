@@ -11,6 +11,22 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 if let user = viewModel.currentUser {
+                    Section {
+                        HStack(spacing: 14) {
+                            Text(String((user.displayName ?? user.email).prefix(1)).uppercased())
+                                .font(.title2.weight(.bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 56, height: 56)
+                                .background(Color.accentColor.gradient, in: Circle())
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(user.displayName ?? "SpendWise user").font(.headline)
+                                Text(user.email).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 6)
+                        .accessibilityElement(children: .combine)
+                    }
                     Section("Account") {
                         LabeledContent("Email", value: user.email)
                         if let name = user.displayName {
@@ -20,7 +36,9 @@ struct SettingsView: View {
                 }
 
                 Section("Sync") {
-                    Toggle("Background Sync", isOn: $viewModel.isSyncEnabled)
+                    Toggle(isOn: $viewModel.isSyncEnabled) {
+                        Label("Background Sync", systemImage: "arrow.triangle.2.circlepath")
+                    }
                     Button {
                         Task { await viewModel.syncNow() }
                     } label: {

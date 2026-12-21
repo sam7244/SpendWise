@@ -1,17 +1,48 @@
 import SwiftUI
 
+enum CardMetrics {
+    static let cornerRadius: CGFloat = 20
+    static let heroCornerRadius: CGFloat = 24
+    static let padding: CGFloat = 16
+    static let screenPadding: CGFloat = 16
+    static let stackSpacing: CGFloat = 14
+}
+
+// Standard surface for grouped content — white in light mode, elevated gray in dark mode
 struct CardModifier: ViewModifier {
+    var padding: CGFloat = CardMetrics.padding
+
     func body(content: Content) -> some View {
         content
-            .padding(16)
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                Color(.secondarySystemGroupedBackground),
+                in: RoundedRectangle(cornerRadius: CardMetrics.cornerRadius, style: .continuous)
+            )
+    }
+}
+
+// Accent-filled hero surface — used once per screen for the headline figure
+struct HeroCardModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(.white)
+            .background(
+                Color.accentColor.gradient,
+                in: RoundedRectangle(cornerRadius: CardMetrics.heroCornerRadius, style: .continuous)
+            )
     }
 }
 
 extension View {
-    func cardStyle() -> some View {
-        modifier(CardModifier())
+    func cardStyle(padding: CGFloat = CardMetrics.padding) -> some View {
+        modifier(CardModifier(padding: padding))
+    }
+
+    func heroCardStyle() -> some View {
+        modifier(HeroCardModifier())
     }
 }

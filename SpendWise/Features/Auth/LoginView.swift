@@ -15,6 +15,7 @@ struct LoginView: View {
                 }
                 .padding(24)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("SpendWise")
             .navigationBarTitleDisplayMode(.large)
         }
@@ -22,13 +23,14 @@ struct LoginView: View {
 
     private var headerSection: some View {
         VStack(spacing: 8) {
-            Image(systemName: "indianrupeesign.circle.fill")
-                .font(.system(size: 64))
-                .foregroundColor(.accentColor)
+            Image(systemName: "indianrupeesign")
+                .font(.largeTitle.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 88, height: 88)
+                .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .accessibilityHidden(true)
             Text("Welcome back")
-                .font(.title2)
-                .fontWeight(.semibold)
+                .font(.title.weight(.bold))
             Text("Sign in to your account")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

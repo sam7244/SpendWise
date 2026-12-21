@@ -13,15 +13,16 @@ struct MonthlyBarChartView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Monthly Overview")
-                .font(.headline)
+            CardHeader(title: "Monthly spending")
 
             Chart(data) { item in
                 BarMark(
                     x: .value("Month", item.month, unit: .month),
                     y: .value("Amount", item.amount)
                 )
-                .foregroundStyle(item.type == .debit ? Color.red : Color.green)
+                .foregroundStyle(item.type == .debit ? Color.accentColor.gradient : Color.green.gradient)
+                .cornerRadius(6)
+                .position(by: .value("Type", item.type == .debit ? "Spent" : "Received"))
             }
             .chartXAxis {
                 AxisMarks(values: .stride(by: .month)) { _ in
@@ -39,7 +40,7 @@ struct MonthlyBarChartView: View {
                 }
             }
             .accessibilityLabel("Monthly spending chart")
-            .frame(height: 220)
+            .frame(height: 180)
         }
         .cardStyle()
     }

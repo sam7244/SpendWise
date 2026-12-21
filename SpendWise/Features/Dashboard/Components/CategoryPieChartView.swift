@@ -14,13 +14,12 @@ struct CategoryPieChartView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("By Category")
-                .font(.headline)
+            CardHeader(title: "By category")
 
             if data.isEmpty {
                 Text("No spending data yet")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .frame(height: 180)
             } else {
@@ -30,6 +29,7 @@ struct CategoryPieChartView: View {
                         y: .value("Category", item.categoryName)
                     )
                     .foregroundStyle(by: .value("Category", item.categoryName))
+                    .cornerRadius(6)
                     .accessibilityLabel("\(item.categoryName): \(item.amount.inrFormatted)")
                 }
                 .chartLegend(.hidden)

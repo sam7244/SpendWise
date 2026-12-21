@@ -3,46 +3,49 @@ import SwiftUI
 struct BudgetProgressCard: View {
     let progress: BudgetProgress
 
-    private var barColor: Color {
+    private var tint: Color {
         if progress.isOverBudget { return .red }
-        if progress.percentage > 0.8 { return .orange }
+        if progress.percentage > 0.85 { return .orange }
         return .accentColor
     }
 
+    private var name: String { progress.category?.name ?? "Budget" }
+
+    private var remainingText: String {
+        let remaining = progress.budget.amount - progress.spent
+        return remaining < 0 ? "Over \((-remaining).inrFormattedNoDecimal)" : "\(remaining.inrFormattedNoDecimal) left"
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        HStack(spacing: 14) {
+            RingProgressView(progress: progress.percentage, tint: tint, lineWidth: 7) {
+                Text("\(Int((progress.spent / max(progress.budget.amount, 1)) * 100))%")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+            }
+            .frame(width: 56, height: 56)
+
+            VStack(alignment: .leading, spacing: 2) {
                 Label {
-                    Text(progress.category?.name ?? "Budget")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
+                    Text(name).font(.headline)
                 } icon: {
                     Image(systemName: progress.category?.icon ?? "chart.pie.fill")
+                        .foregroundStyle(tint)
                         .accessibilityHidden(true)
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(progress.spent.inrFormatted)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(progress.isOverBudget ? .red : .primary)
-                    Text("of \(progress.budget.amount.inrFormatted)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
+                Text("\(progress.spent.inrFormattedNoDecimal) of \(progress.budget.amount.inrFormattedNoDecimal)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
 
-            ProgressView(value: progress.percentage)
-                .tint(barColor)
+            Spacer(minLength: 8)
 
-            if progress.isOverBudget {
-                Text("Over budget by \((progress.spent - progress.budget.amount).inrFormatted)")
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            }
+            Text(remainingText)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(progress.isOverBudget ? Color.red : Color.secondary)
+                .multilineTextAlignment(.trailing)
         }
-        .cardStyle()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(progress.category?.name ?? "Budget"): spent \(progress.spent.inrFormatted) of \(progress.budget.amount.inrFormatted). \(progress.isOverBudget ? "Over budget" : "\(Int(progress.percentage * 100)) percent used")")
+        .cardStyle(padding: 14)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name): spent \(progress.spent.inrFormatted) of \(progress.budget.amount.inrFormatted). \(remainingText)")
     }
 }

@@ -18,6 +18,7 @@ struct SignUpView: View {
                 }
                 .padding(24)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Create Account")
             .navigationBarTitleDisplayMode(.large)
         }
