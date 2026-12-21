@@ -16,7 +16,8 @@ final class LoginViewModel: ObservableObject {
     }
 
     func signIn() async -> User? {
-        guard !email.isEmpty, !password.isEmpty else {
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedEmail.isEmpty, !password.isEmpty else {
             errorMessage = "Please enter your email and password"
             return nil
         }
@@ -25,7 +26,7 @@ final class LoginViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let user = try await authRepository.signIn(email: email, password: password)
+            let user = try await authRepository.signIn(email: trimmedEmail, password: password)
             Logger.auth.info("Login successful: \(user.id)")
             return user
         } catch {

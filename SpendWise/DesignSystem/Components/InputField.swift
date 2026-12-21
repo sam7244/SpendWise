@@ -6,6 +6,10 @@ struct InputField: View {
     @Binding var text: String
     var keyboardType: UIKeyboardType = .default
     var isSecure: Bool = false
+    var contentType: UITextContentType?
+
+    // Emails must reach the server exactly as typed: no capitalisation or autocorrect
+    private var isEmail: Bool { keyboardType == .emailAddress }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -15,13 +19,16 @@ struct InputField: View {
 
             if isSecure {
                 SecureField(placeholder, text: $text)
-                    .textContentType(.password)
+                    .textContentType(contentType ?? .password)
                     .padding(12)
                     .background(Color(.secondarySystemBackground))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             } else {
                 TextField(placeholder, text: $text)
                     .keyboardType(keyboardType)
+                    .textContentType(contentType)
+                    .textInputAutocapitalization(isEmail ? .never : .sentences)
+                    .autocorrectionDisabled(isEmail)
                     .padding(12)
                     .background(Color(.secondarySystemBackground))
                     .clipShape(RoundedRectangle(cornerRadius: 10))

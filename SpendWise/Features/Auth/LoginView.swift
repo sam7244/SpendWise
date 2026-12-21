@@ -37,8 +37,20 @@ struct LoginView: View {
 
     private var formSection: some View {
         VStack(spacing: 16) {
-            InputField(title: "Email", placeholder: "you@example.com", text: $viewModel.email)
-            InputField(title: "Password", placeholder: "••••••••", text: $viewModel.password, isSecure: true)
+            InputField(
+                title: "Email",
+                placeholder: "you@example.com",
+                text: $viewModel.email,
+                keyboardType: .emailAddress,
+                contentType: .username
+            )
+            InputField(
+                title: "Password",
+                placeholder: "••••••••",
+                text: $viewModel.password,
+                isSecure: true,
+                contentType: .password
+            )
 
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)

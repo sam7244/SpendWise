@@ -9,6 +9,8 @@ final class SignUpViewModel: ObservableObject {
     @Published var displayName: String = ""
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
+    /// Set when the account was created but the email must be confirmed before signing in
+    @Published var pendingConfirmationEmail: String?
 
     private let authRepository: AuthRepository
 
@@ -17,12 +19,14 @@ final class SignUpViewModel: ObservableObject {
     }
 
     func signUp() async -> User? {
-        guard !email.isEmpty, !password.isEmpty, !displayName.isEmpty else {
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedEmail.isEmpty, !password.isEmpty, !trimmedName.isEmpty else {
             errorMessage = "Please fill in all fields"
             return nil
         }
-        guard password.count >= 8 else {
-            errorMessage = "Password must be at least 8 characters"
+        guard password.count >= SignUpConstants.minimumPasswordLength else {
+            errorMessage = "Password must be at least \(SignUpConstants.minimumPasswordLength) characters"
             return nil
         }
         isLoading = true
@@ -30,17 +34,27 @@ final class SignUpViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let user = try await authRepository.signUp(
-                email: email,
+            let result = try await authRepository.signUp(
+                email: trimmedEmail,
                 password: password,
-                displayName: displayName
+                displayName: trimmedName
             )
-            Logger.auth.info("Sign up successful: \(user.id)")
-            return user
+            switch result {
+            case .signedIn(let user):
+                Logger.auth.info("Sign up successful: \(user.id)")
+                return user
+            case .confirmationRequired(let confirmationEmail):
+                pendingConfirmationEmail = confirmationEmail
+                return nil
+            }
         } catch {
             errorMessage = error.localizedDescription
             Logger.auth.error("Sign up failed: \(error.localizedDescription)")
             return nil
         }
     }
+}
+
+enum SignUpConstants {
+    static let minimumPasswordLength = 8
 }
