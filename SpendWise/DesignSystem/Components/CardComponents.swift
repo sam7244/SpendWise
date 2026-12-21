@@ -68,7 +68,7 @@ struct StatTile: View {
 struct FilterChip: View {
     let title: String
     let isSelected: Bool
-    var unselectedBackground = Color(.secondarySystemGroupedBackground)
+    var unselectedBackground = Color("ThemeCard")
     let action: () -> Void
 
     var body: some View {

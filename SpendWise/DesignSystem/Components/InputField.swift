@@ -21,7 +21,7 @@ struct InputField: View {
                 SecureField(placeholder, text: $text)
                     .textContentType(contentType ?? .password)
                     .padding(14)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color("ThemeCard"), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             } else {
                 TextField(placeholder, text: $text)
                     .keyboardType(keyboardType)
@@ -29,7 +29,7 @@ struct InputField: View {
                     .textInputAutocapitalization(isEmail ? .never : .sentences)
                     .autocorrectionDisabled(isEmail)
                     .padding(14)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color("ThemeCard"), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
         .accessibilityLabel(title)

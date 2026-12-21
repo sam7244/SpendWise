@@ -20,7 +20,7 @@ struct MonthlyBarChartView: View {
                     x: .value("Month", item.month, unit: .month),
                     y: .value("Amount", item.amount)
                 )
-                .foregroundStyle(item.type == .debit ? Color.accentColor.gradient : Color.green.gradient)
+                .foregroundStyle(item.type == .debit ? Color("HeroCard").gradient : Color.green.gradient)
                 .cornerRadius(6)
                 .position(by: .value("Type", item.type == .debit ? "Spent" : "Received"))
             }

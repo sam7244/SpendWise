@@ -34,6 +34,7 @@ struct FilterView: View {
                     }
                 }
             }
+            .themedListBackground()
             .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

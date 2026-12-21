@@ -7,4 +7,6 @@ protocol BudgetRepository {
     func insert(_ budget: Budget) async throws
     func update(_ budget: Budget) async throws
     func delete(id: String) async throws
+    // Categories a budget can be set for (seeded defaults plus the user's own)
+    func fetchCategories(userId: String) async throws -> [Category]
 }

@@ -55,6 +55,7 @@ struct AddTransactionView: View {
                     }
                 }
             }
+            .themedListBackground()
             .navigationTitle("Add Transaction")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

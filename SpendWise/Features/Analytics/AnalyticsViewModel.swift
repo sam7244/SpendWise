@@ -12,10 +12,12 @@ final class AnalyticsViewModel: ObservableObject {
     @Published var isExporting: Bool = false
 
     private let transactionRepository: TransactionRepository
+    private let budgetRepository: BudgetRepository?
     private let userId: String
 
-    init(transactionRepository: TransactionRepository, userId: String) {
+    init(transactionRepository: TransactionRepository, budgetRepository: BudgetRepository? = nil, userId: String) {
         self.transactionRepository = transactionRepository
+        self.budgetRepository = budgetRepository
         self.userId = userId
     }
 
@@ -40,7 +42,9 @@ final class AnalyticsViewModel: ObservableObject {
             )
 
             buildMonthlyData(from: transactions, calendar: calendar)
-            buildCategoryData(from: transactions)
+            // Categories give the chart real names, icons and colours instead of raw ids
+            let categories = (try? await budgetRepository?.fetchCategories(userId: userId)) ?? []
+            buildCategoryData(from: transactions, categories: categories)
         } catch {
             errorMessage = error.localizedDescription
             Logger.sync.error("Analytics load failed: \(error.localizedDescription)")
@@ -71,17 +75,19 @@ final class AnalyticsViewModel: ObservableObject {
         }.sorted { $0.month < $1.month }
     }
 
-    private func buildCategoryData(from transactions: [SpendWise.Transaction]) {
+    private func buildCategoryData(from transactions: [SpendWise.Transaction], categories: [Category]) {
+        let lookup = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var grouped: [String: Double] = [:]
         for transaction in transactions where transaction.type == .debit {
             let key = transaction.categoryId ?? "Other"
             grouped[key, default: 0] += transaction.amount
         }
         categoryData = grouped.map { categoryId, total in
-            CategorySpendData(
-                categoryName: categoryId,
-                icon: "ellipsis.circle.fill",
-                color: "#AEB6BF",
+            let category = lookup[categoryId]
+            return CategorySpendData(
+                categoryName: category?.name ?? "Other",
+                icon: category?.icon ?? "ellipsis.circle.fill",
+                color: category?.color ?? "#AEB6BF",
                 amount: total
             )
         }.sorted { $0.amount > $1.amount }

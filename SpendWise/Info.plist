@@ -19,6 +19,10 @@
 		<string>paytmmp</string>
 		<string>bhim</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>SpendWise uses the camera to scan UPI QR codes so you can pay.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SpendWise reads QR code images you choose so you can pay.</string>
 	<key>SUPABASE_ANON_KEY</key>
 	<string>$(SUPABASE_ANON_KEY)</string>
 	<key>SUPABASE_URL</key>
@@ -27,6 +31,15 @@
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>AppLogo</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<true/>
 	</dict>
 </dict>
 </plist>

@@ -40,16 +40,26 @@ struct UPIPaymentRequest {
     func buildURL(for app: UPIApp) -> URL? {
         var components = URLComponents()
         components.scheme = app == .generic ? "upi" : app.rawValue
-        components.host = "pay"
-        components.queryItems = [
-            URLQueryItem(name: "pa",  value: payeeUPI),
-            URLQueryItem(name: "pn",  value: payeeName),
-            URLQueryItem(name: "am",  value: String(format: "%.2f", amount)),
-            URLQueryItem(name: "cu",  value: "INR"),
-            URLQueryItem(name: "tn",  value: transactionNote),
-            URLQueryItem(name: "tr",  value: transactionId),
-            URLQueryItem(name: "url", value: callbackURL)
+        // Google Pay and BHIM expect <scheme>://upi/pay; the others take <scheme>://pay
+        switch app {
+        case .gpay, .bhim:
+            components.host = "upi"
+            components.path = "/pay"
+        default:
+            components.host = "pay"
+        }
+        var items = [
+            URLQueryItem(name: "pa", value: payeeUPI),
+            URLQueryItem(name: "pn", value: payeeName),
+            URLQueryItem(name: "am", value: String(format: "%.2f", amount)),
+            URLQueryItem(name: "cu", value: "INR"),
+            URLQueryItem(name: "tn", value: transactionNote)
         ]
+        // Merchant-only fields. Google Pay declines person-to-person payments that carry them,
+        // so they are sent only when set.
+        if !transactionId.isEmpty { items.append(URLQueryItem(name: "tr", value: transactionId)) }
+        if !callbackURL.isEmpty { items.append(URLQueryItem(name: "url", value: callbackURL)) }
+        components.queryItems = items
         return components.url
     }
 }

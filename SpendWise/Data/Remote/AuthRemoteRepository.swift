@@ -47,8 +47,10 @@ final class AuthRemoteRepository: AuthRepository {
     }
 
     func currentUser() async throws -> User? {
-        guard let supabaseUser = try? await client.auth.user() else { return nil }
-        return mapUser(supabaseUser)
+        // The saved session is read from the keychain without a network round trip;
+        // `session` refreshes the token only if it has expired
+        guard let session = try? await client.auth.session else { return nil }
+        return mapUser(session.user)
     }
 
     func refreshSession() async throws {

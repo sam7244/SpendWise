@@ -9,7 +9,10 @@ struct BudgetProgressCard: View {
         return .accentColor
     }
 
-    private var name: String { progress.category?.name ?? "Budget" }
+    private var name: String {
+        if let category = progress.category { return category.name }
+        return progress.budget.categoryId == nil ? "Overall" : "Budget"
+    }
 
     private var remainingText: String {
         let remaining = progress.budget.amount - progress.spent
@@ -32,7 +35,7 @@ struct BudgetProgressCard: View {
                         .foregroundStyle(tint)
                         .accessibilityHidden(true)
                 }
-                Text("\(progress.spent.inrFormattedNoDecimal) of \(progress.budget.amount.inrFormattedNoDecimal)")
+                Text("\(progress.spent.inrFormattedNoDecimal) of \(progress.budget.amount.inrFormattedNoDecimal) \(progress.budget.period == .weekly ? "this week" : "this month")")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

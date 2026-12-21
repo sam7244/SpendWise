@@ -49,4 +49,13 @@ final class BudgetLocalRepository: BudgetRepository {
             try Budget.deleteOne(db, key: id)
         }
     }
+
+    func fetchCategories(userId: String) async throws -> [Category] {
+        try await dbQueue.read { db in
+            try Category
+                .filter(Column("userId") == nil || Column("userId") == userId)
+                .order(Column("name"))
+                .fetchAll(db)
+        }
+    }
 }

@@ -47,9 +47,9 @@ struct DashboardView: View {
                 .padding(.horizontal, CardMetrics.screenPadding)
                 .padding(.bottom, 24)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color("ThemeBackground"))
             .navigationTitle("Dashboard")
-            .navigationBarTitleDisplayMode(.large)
+            .mainScreenChrome()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Add", systemImage: "plus.circle.fill", action: onAddTransaction)

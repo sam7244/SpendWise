@@ -1,212 +1,186 @@
 import SwiftUI
 
+// Pay anyone: type their UPI ID or scan their QR, then pick a UPI app.
+// The payment goes straight to the entered account through the chosen app.
 struct PaymentView: View {
-    @StateObject private var viewModel = PaymentViewModel(
-        initiateUseCase: InitiateUPIPaymentUseCase(),
-        verifyUseCase: VerifyUPIPaymentUseCase()
-    )
-    @State private var showAppPicker = false
-    @FocusState private var isAmountFocused: Bool
+    var onScan: () -> Void = {}
+    var onRecord: (UPIPaymentRequest, Transaction.TransactionStatus) async -> Void = { _, _ in }
+
+    @State private var upiID = ""
+    @State private var payeeName = ""
+    @State private var amount = ""
+    @State private var note = ""
+    @State private var errorMessage: String?
+    @State private var paymentStart: UPIPaymentStart?
+    @FocusState private var focusedField: Field?
+
+    private enum Field { case upiID, name, amount, note }
 
     private let quickAmounts: [Double] = [500, 1000, 2000]
-    private let maxPollAttempts = 5
+
+    private var payee: UPIQRCode? {
+        let trimmed = upiID.trimmingCharacters(in: .whitespaces).lowercased()
+        guard let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else { return nil }
+        return UPIQRCode(string: "upi://pay?pa=\(encoded)")
+    }
+
+    private var amountValue: Double? {
+        Double(amount).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    private var canPay: Bool { payee != nil && amountValue != nil }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: CardMetrics.stackSpacing) {
+                    payeeCard
                     amountCard
                     noteCard
-                    progressSection
-                    actionButton
-                    paymentStatusSection
+                    if let errorMessage {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                    appsCard
                 }
                 .padding(.horizontal, CardMetrics.screenPadding)
-                .padding(.bottom, 24)
+                .padding(.bottom, 120)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color("ThemeBackground"))
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Pay")
-            .navigationBarTitleDisplayMode(.large)
-        }
-        .sheet(isPresented: $showAppPicker) {
-            UPIAppPickerView { app in
-                showAppPicker = false
-                Task { await viewModel.initiatePayment(via: app) }
+            .mainScreenChrome()
+            .upiPaymentFlow(start: $paymentStart) { request, status in
+                await onRecord(request, status)
+                resetForm()
             }
-            .presentationDetents([.medium])
-            .presentationDragIndicator(.visible)
         }
     }
 
-    private var isEditable: Bool {
-        switch viewModel.state {
-        case .idle, .selectingApp: return true
-        default: return false
+    // MARK: - Payee
+
+    private var payeeCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Pay to").font(.subheadline).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Image(systemName: "at")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                TextField("UPI ID, e.g. name@okaxis", text: $upiID)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.emailAddress)
+                    .focused($focusedField, equals: .upiID)
+                    .accessibilityLabel("Payee UPI ID")
+                if payee != nil {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .accessibilityLabel("Valid UPI ID")
+                }
+            }
+            .padding(12)
+            .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            TextField("Name (optional)", text: $payeeName)
+                .focused($focusedField, equals: .name)
+                .padding(12)
+                .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            if !upiID.isEmpty && payee == nil {
+                Text("Enter a UPI ID like name@bank").font(.caption).foregroundStyle(.orange)
+            }
+
+            Button(action: onScan) {
+                Label("Scan QR instead", systemImage: "qrcode.viewfinder")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
         }
+        .cardStyle()
     }
 
     // MARK: - Amount
 
     private var amountCard: some View {
         VStack(spacing: 10) {
-            Text("Amount")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
+            Text("Amount").font(.footnote).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("₹")
-                    .font(.title.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                TextField("0", text: $viewModel.amount)
+                Text("₹").font(.title.weight(.semibold)).foregroundStyle(.secondary)
+                TextField("0", text: $amount)
                     .font(.largeTitle.weight(.bold).monospacedDigit())
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.center)
                     .fixedSize()
-                    .focused($isAmountFocused)
+                    .focused($focusedField, equals: .amount)
                     .accessibilityLabel("Amount in rupees")
             }
-
             HStack(spacing: 8) {
                 ForEach(quickAmounts, id: \.self) { value in
                     FilterChip(
                         title: value.inrFormattedNoDecimal,
-                        isSelected: Double(viewModel.amount) == value,
+                        isSelected: Double(amount) == value,
                         unselectedBackground: Color(.systemGray6)
                     ) {
-                        viewModel.amount = String(Int(value))
+                        amount = String(Int(value))
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
+        .padding(.vertical, 20)
         .padding(.horizontal, 16)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: CardMetrics.heroCornerRadius, style: .continuous))
-        .disabled(!isEditable)
+        .background(Color("ThemeCard"), in: RoundedRectangle(cornerRadius: CardMetrics.heroCornerRadius, style: .continuous))
     }
 
     private var noteCard: some View {
         HStack(spacing: 12) {
-            Image(systemName: "text.alignleft")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            TextField("What's this for?", text: $viewModel.note)
+            Image(systemName: "text.alignleft").foregroundStyle(.secondary).accessibilityHidden(true)
+            TextField("What's this for?", text: $note)
+                .focused($focusedField, equals: .note)
                 .accessibilityLabel("Note")
         }
         .cardStyle()
-        .disabled(!isEditable)
     }
 
-    // MARK: - In-flight progress
+    // MARK: - Apps
 
-    @ViewBuilder
-    private var progressSection: some View {
-        switch viewModel.state {
-        case .awaitingCallback:
-            progressCard(title: "Waiting for UPI app", detail: "Finish the payment in \(viewModel.selectedApp?.displayName ?? "your UPI app")", step: 1)
-        case .verifying:
-            progressCard(title: "Verifying payment", detail: "Confirming with the bank", step: 2)
-        case .polling(let attempt):
-            progressCard(
-                title: "Checking status · \(attempt) of \(maxPollAttempts)",
-                detail: "No callback yet. Checking again every 10 seconds.",
-                step: 2,
-                pollAttempt: attempt
-            )
-        default:
-            EmptyView()
-        }
-    }
-
-    private func progressCard(title: String, detail: String, step: Int, pollAttempt: Int? = nil) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            ProgressView()
-                .controlSize(.regular)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.headline)
-                Text(detail)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if let pollAttempt {
-                    HStack(spacing: 4) {
-                        ForEach(1...maxPollAttempts, id: \.self) { index in
-                            Capsule()
-                                .fill(index <= pollAttempt ? Color.accentColor : Color(.systemGray5))
-                                .frame(height: 5)
-                        }
-                    }
-                    .accessibilityHidden(true)
-                }
-            }
+    private var appsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(payTitle).font(.headline)
+            UPIAppIconRow { app in Task { await pay(with: app) } }
+                .disabled(!canPay)
+                .opacity(canPay ? 1 : 0.4)
         }
         .cardStyle()
-        .accessibilityElement(children: .combine)
-    }
-
-    // MARK: - Actions
-
-    @ViewBuilder
-    private var actionButton: some View {
-        switch viewModel.state {
-        case .idle, .selectingApp:
-            PrimaryButton(title: payTitle) {
-                isAmountFocused = false
-                showAppPicker = true
-            }
-            .disabled((Double(viewModel.amount) ?? 0) <= 0)
-        case .awaitingCallback, .verifying, .polling:
-            Button("Cancel", role: .destructive) { viewModel.cancel() }
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.roundedRectangle(radius: 16))
-                .controlSize(.large)
-        case .success, .failed, .timeout:
-            EmptyView()
-        }
     }
 
     private var payTitle: String {
-        guard let value = Double(viewModel.amount), value > 0 else { return "Pay via UPI" }
-        return "Pay \(value.inrFormatted) via UPI"
+        guard let payee, let amountValue else { return "Enter UPI ID and amount to pay" }
+        return "Pay \(amountValue.inrFormatted) to \(payeeName.isEmpty ? payee.payeeUPI : payeeName)"
     }
 
-    // MARK: - Result
+    private func pay(with app: UPIApp) async {
+        guard let payee, let amountValue else { return }
+        focusedField = nil
+        errorMessage = nil
+        let request = UPIPaymentRequest(
+            payeeUPI: payee.payeeUPI,
+            payeeName: payeeName.isEmpty ? payee.payeeUPI : payeeName,
+            amount: amountValue,
+            transactionNote: note.isEmpty ? "SpendWise payment" : note,
+            transactionId: "",
+            callbackURL: ""
+        )
+        // A typed UPI ID is treated as a person: copy it and open the app
+        paymentStart = UPIPaymentStart(request: request, app: app, isMerchant: false)
+    }
 
-    @ViewBuilder
-    private var paymentStatusSection: some View {
-        switch viewModel.state {
-        case .success(let txnId):
-            PaymentStatusView(
-                icon: "checkmark.circle.fill",
-                iconColor: .green,
-                title: "Payment successful",
-                amount: viewModel.amount,
-                subtitle: txnId.isEmpty ? nil : "UPI ref \(txnId)",
-                onDone: viewModel.cancel
-            )
-        case .failed(let reason):
-            PaymentStatusView(
-                icon: "xmark.circle.fill",
-                iconColor: .red,
-                title: "Payment failed",
-                amount: viewModel.amount,
-                subtitle: reason,
-                onDone: viewModel.cancel
-            )
-        case .timeout:
-            PaymentStatusView(
-                icon: "clock.badge.exclamationmark",
-                iconColor: .orange,
-                title: "Status unknown",
-                amount: viewModel.amount,
-                subtitle: "Your bank may settle this within 24 hours. Check your UPI app.",
-                onDone: viewModel.cancel
-            )
-        default:
-            EmptyView()
-        }
+    private func resetForm() {
+        upiID = ""
+        payeeName = ""
+        amount = ""
+        note = ""
     }
 }

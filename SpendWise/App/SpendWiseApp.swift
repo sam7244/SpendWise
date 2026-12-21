@@ -9,12 +9,27 @@ struct SpendWiseApp: App {
         // Sync starts only after authentication — see AppCoordinator.handleSignIn
     }
 
+    @AppStorage(AppTheme.storageKey) private var theme: AppTheme = .system
+    @State private var isShowingSplash = true
+
     var body: some Scene {
         WindowGroup {
-            AppCoordinatorView()
-                .onOpenURL { url in
-                    Task { await DeepLinkRouter.handle(url) }
+            ZStack {
+                AppCoordinatorView()
+                    .onOpenURL { url in
+                        Task { await DeepLinkRouter.handle(url) }
+                    }
+                if isShowingSplash {
+                    SplashView()
+                        .transition(.opacity)
+                        .zIndex(1)
                 }
+            }
+            .preferredColorScheme(theme.colorScheme)
+            .task {
+                try? await Task.sleep(for: SplashTiming.visibleFor)
+                withAnimation(.easeInOut(duration: SplashTiming.fadeOut)) { isShowingSplash = false }
+            }
         }
     }
 

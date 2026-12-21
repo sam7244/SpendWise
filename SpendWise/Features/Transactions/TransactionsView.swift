@@ -95,8 +95,9 @@ struct TransactionsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .themedListBackground()
             .navigationTitle("Transactions")
-            .navigationBarTitleDisplayMode(.large)
+            .mainScreenChrome()
             .searchable(text: $viewModel.searchText, prompt: "Search transactions")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

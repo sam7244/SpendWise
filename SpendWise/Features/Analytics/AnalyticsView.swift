@@ -28,9 +28,9 @@ struct AnalyticsView: View {
                 .padding(.horizontal, CardMetrics.screenPadding)
                 .padding(.bottom, 24)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color("ThemeBackground"))
             .navigationTitle("Analytics")
-            .navigationBarTitleDisplayMode(.large)
+            .mainScreenChrome()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Export", systemImage: "square.and.arrow.up") {

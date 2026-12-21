@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @StateObject private var viewModel: SettingsViewModel
+    @AppStorage(AppTheme.storageKey) private var theme: AppTheme = .system
 
     init(viewModel: @autoclosure @escaping () -> SettingsViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel())
@@ -17,7 +18,7 @@ struct SettingsView: View {
                                 .font(.title2.weight(.bold))
                                 .foregroundStyle(.white)
                                 .frame(width: 56, height: 56)
-                                .background(Color.accentColor.gradient, in: Circle())
+                                .background(Color("HeroCard").gradient, in: Circle())
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(user.displayName ?? "SpendWise user").font(.headline)
@@ -33,6 +34,17 @@ struct SettingsView: View {
                             LabeledContent("Name", value: name)
                         }
                     }
+                }
+
+                Section("Appearance") {
+                    Picker(selection: $theme) {
+                        ForEach(AppTheme.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
+                    } label: {
+                        Label("Theme", systemImage: "circle.lefthalf.filled")
+                    }
+                    .pickerStyle(.menu)
                 }
 
                 Section("Sync") {
@@ -76,8 +88,9 @@ struct SettingsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .themedListBackground()
             .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.large)
+            .mainScreenChrome()
         }
     }
 }

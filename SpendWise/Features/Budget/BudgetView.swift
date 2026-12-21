@@ -2,6 +2,7 @@ import SwiftUI
 
 struct BudgetView: View {
     @StateObject private var viewModel: BudgetViewModel
+    @State private var isShowingAddBudget = false
 
     init(viewModel: @autoclosure @escaping () -> BudgetViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel())
@@ -17,11 +18,16 @@ struct BudgetView: View {
                 if viewModel.isLoading {
                     LoadingView()
                 } else if viewModel.budgetProgress.isEmpty {
-                    EmptyStateView(
-                        systemImage: "chart.pie.fill",
-                        title: "No Budgets",
-                        message: "Set budgets to track your spending"
-                    )
+                    VStack(spacing: 16) {
+                        EmptyStateView(
+                            systemImage: "chart.pie.fill",
+                            title: "No Budgets",
+                            message: "Set a monthly limit for a category, or for all your spending"
+                        )
+                        Button("Add Budget", systemImage: "plus") { isShowingAddBudget = true }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                    }
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 12) {
@@ -43,9 +49,19 @@ struct BudgetView: View {
                     }
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color("ThemeBackground"))
             .navigationTitle("Budget")
-            .navigationBarTitleDisplayMode(.large)
+            .mainScreenChrome()
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Add Budget", systemImage: "plus") { isShowingAddBudget = true }
+                }
+            }
+            .sheet(isPresented: $isShowingAddBudget) {
+                AddBudgetView(viewModel: viewModel)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            }
             .task { await viewModel.loadBudgets() }
             .refreshable { await viewModel.loadBudgets() }
         }
@@ -85,7 +101,7 @@ struct BudgetView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: CardMetrics.heroCornerRadius, style: .continuous))
+        .background(Color("ThemeCard"), in: RoundedRectangle(cornerRadius: CardMetrics.heroCornerRadius, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

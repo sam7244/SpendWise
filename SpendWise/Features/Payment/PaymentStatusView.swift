@@ -41,7 +41,7 @@ struct PaymentStatusView: View {
         .padding(.vertical, 28)
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: CardMetrics.heroCornerRadius, style: .continuous))
+        .background(Color("ThemeCard"), in: RoundedRectangle(cornerRadius: CardMetrics.heroCornerRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(title). \(subtitle ?? "")")
     }

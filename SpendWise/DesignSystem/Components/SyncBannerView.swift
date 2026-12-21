@@ -27,7 +27,7 @@ struct SyncBannerView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(
-            isOffline ? Color.orange.opacity(0.15) : Color(.secondarySystemGroupedBackground),
+            isOffline ? Color.orange.opacity(0.15) : Color("ThemeCard"),
             in: Capsule()
         )
         .frame(maxWidth: .infinity, alignment: .leading)

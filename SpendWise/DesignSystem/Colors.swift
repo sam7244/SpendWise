@@ -7,10 +7,10 @@ extension Color {
 
     // MARK: - Backgrounds
     static let appBackground         = Color(.systemBackground)
-    static let groupedAppBackground  = Color(.systemGroupedBackground)
+    static let groupedAppBackground  = Color("ThemeBackground")
     static let secondaryAppBackground = Color(.secondarySystemBackground)
     static let tertiaryAppBackground  = Color(.tertiarySystemBackground)
-    static let cardBackground         = Color(.secondarySystemGroupedBackground)
+    static let cardBackground         = Color("ThemeCard")
 
     // MARK: - Labels
     static let primaryLabel    = Color(.label)

@@ -17,7 +17,7 @@ struct CardModifier: ViewModifier {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                Color(.secondarySystemGroupedBackground),
+                Color("ThemeCard"),
                 in: RoundedRectangle(cornerRadius: CardMetrics.cornerRadius, style: .continuous)
             )
     }
@@ -31,7 +31,7 @@ struct HeroCardModifier: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(.white)
             .background(
-                Color.accentColor.gradient,
+                Color("HeroCard").gradient,
                 in: RoundedRectangle(cornerRadius: CardMetrics.heroCornerRadius, style: .continuous)
             )
     }
@@ -44,5 +44,20 @@ extension View {
 
     func heroCardStyle() -> some View {
         modifier(HeroCardModifier())
+    }
+}
+
+// Lists and forms draw their own grouped background; swap it for the theme's
+struct ThemedListBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background(Color("ThemeBackground"))
+    }
+}
+
+extension View {
+    func themedListBackground() -> some View {
+        modifier(ThemedListBackground())
     }
 }
