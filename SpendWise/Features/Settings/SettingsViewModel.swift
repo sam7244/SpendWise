@@ -10,11 +10,16 @@ final class SettingsViewModel: ObservableObject {
     @Published var isSyncEnabled: Bool = true
 
     private let authRepository: AuthRepository
-    var onSignOut: (() -> Void)?
+    private let onSignOut: () -> Void
 
-    init(authRepository: AuthRepository = AuthRemoteRepository(), currentUser: User?) {
+    init(
+        authRepository: AuthRepository = AuthRemoteRepository(),
+        currentUser: User?,
+        onSignOut: @escaping () -> Void = {}
+    ) {
         self.authRepository = authRepository
         self.currentUser = currentUser
+        self.onSignOut = onSignOut
     }
 
     func signOut() async {
@@ -23,10 +28,9 @@ final class SettingsViewModel: ObservableObject {
         defer { isSigningOut = false }
 
         do {
-            await SyncManager.shared.stopSync()
             try await authRepository.signOut()
             Logger.auth.info("User signed out")
-            onSignOut?()
+            onSignOut()
         } catch {
             errorMessage = error.localizedDescription
             Logger.auth.error("Sign out failed: \(error.localizedDescription)")
@@ -34,6 +38,6 @@ final class SettingsViewModel: ObservableObject {
     }
 
     func syncNow() async {
-        await SyncManager.shared.syncNow()
+        await SyncManager.shared.performFullSync()
     }
 }

@@ -38,7 +38,7 @@ final class AuthRemoteRepository: AuthRepository {
 
     private func mapUser(_ supabaseUser: Supabase.User) -> User {
         User(
-            id: supabaseUser.id.uuidString,
+            id: supabaseUser.id.uuidString.lowercased(),   // Postgres returns lowercase UUIDs
             email: supabaseUser.email ?? "",
             displayName: supabaseUser.userMetadata["display_name"]?.stringValue,
             avatarURL: nil

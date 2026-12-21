@@ -14,6 +14,7 @@
 		24D876752FEC62FA0047B127 /* Storage in Frameworks */ = {isa = PBXBuildFile; productRef = 24D876742FEC62FA0047B127 /* Storage */; };
 		24D876772FEC62FA0047B127 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 24D876762FEC62FA0047B127 /* Supabase */; };
 		24D8767A2FEC63E20047B127 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 24D876792FEC63E20047B127 /* GRDB */; };
+		24D876922FEC70000047B127 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 24D876912FEC70000047B127 /* Alamofire */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -81,6 +82,7 @@
 				24D8766D2FEC62FA0047B127 /* Auth in Frameworks */,
 				24D876752FEC62FA0047B127 /* Storage in Frameworks */,
 				24D8767A2FEC63E20047B127 /* GRDB in Frameworks */,
+				24D876922FEC70000047B127 /* Alamofire in Frameworks */,
 				24D876732FEC62FA0047B127 /* Realtime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -157,6 +159,7 @@
 				24D876742FEC62FA0047B127 /* Storage */,
 				24D876762FEC62FA0047B127 /* Supabase */,
 				24D876792FEC63E20047B127 /* GRDB */,
+				24D876912FEC70000047B127 /* Alamofire */,
 			);
 			productName = SpendWise;
 			productReference = 240D9BA02FEC5A6900399EE5 /* SpendWise.app */;
@@ -239,6 +242,7 @@
 			packageReferences = (
 				240D9C9A2FEC611D00399EE5 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				24D876782FEC63E20047B127 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+				24D876902FEC70000047B127 /* XCRemoteSwiftPackageReference "Alamofire" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 240D9BA12FEC5A6900399EE5 /* Products */;
@@ -659,6 +663,14 @@
 				minimumVersion = 6.0.0;
 			};
 		};
+		24D876902FEC70000047B127 /* XCRemoteSwiftPackageReference "Alamofire" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Alamofire/Alamofire.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.10.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -696,6 +708,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 24D876782FEC63E20047B127 /* XCRemoteSwiftPackageReference "GRDB.swift" */;
 			productName = GRDB;
+		};
+		24D876912FEC70000047B127 /* Alamofire */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 24D876902FEC70000047B127 /* XCRemoteSwiftPackageReference "Alamofire" */;
+			productName = Alamofire;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

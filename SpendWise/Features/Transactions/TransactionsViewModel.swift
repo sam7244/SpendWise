@@ -37,6 +37,25 @@ final class TransactionsViewModel: ObservableObject {
         }
     }
 
+    // Live list — GRDB ValueObservation re-emits after local edits, pulls and Realtime events
+    func observeTransactions() async {
+        do {
+            for try await latest in repository.observeAll(userId: userId) {
+                transactions = latest
+                applyFilter()
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            errorMessage = error.localizedDescription
+            Logger.sync.error("Transactions observation failed: \(error.localizedDescription)")
+        }
+    }
+
+    func refresh() async {
+        await SyncManager.shared.performFullSync()
+    }
+
     func deleteTransaction(_ transaction: Transaction) async {
         do {
             try await repository.delete(id: transaction.id)

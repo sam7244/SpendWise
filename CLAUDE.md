@@ -42,11 +42,12 @@ SpendWise/
 ├── App/
 │   ├── SpendWiseApp.swift
 │   ├── AppCoordinator.swift
-│   └── SceneDelegate.swift            # UPI callback URL handling
+│   └── DeepLinkRouter.swift           # spendwise:// URLs (UPI + auth callbacks) via .onOpenURL
 │
 ├── Core/
 │   ├── Network/
 │   │   ├── SupabaseClient.swift
+│   │   ├── APIClient.swift            # Alamofire session + URLCache (Edge Functions, PostgREST reads)
 │   │   ├── RealtimeManager.swift      # WebSocket channel manager
 │   │   └── NetworkMonitor.swift       # NWPathMonitor actor
 │   ├── Database/
@@ -54,7 +55,9 @@ SpendWise/
 │   │   ├── TriggerBuilder.swift       # CDC trigger generation (INSERT + UPDATE)
 │   │   ├── SyncManager.swift          # CDC sync orchestrator
 │   │   ├── PayloadGenerator.swift     # generatePushPayload() — reads changed != '{}'
-│   │   └── SyncTableRegistry.swift    # Table + column registry (replaces globalTimestampTable)
+│   │   ├── SyncTableRegistry.swift    # Table + column registry (replaces globalTimestampTable)
+│   │   ├── ColumnNameMapper.swift     # camelCase (SQLite) <-> snake_case (Postgres)
+│   │   └── ServerRowWriter.swift      # Saves pulled / Realtime rows with flag = 1
 │   ├── Keychain/
 │   │   └── KeychainManager.swift
 │   └── Extensions/
@@ -87,8 +90,7 @@ SpendWise/
 │   │       ├── Migration_v1.swift     # Initial schema with changed + flag columns
 │   │       └── Migration_v2.swift     # Add upi_payments table
 │   └── Remote/
-│       ├── TransactionRemoteRepository.swift
-│       ├── BudgetRemoteRepository.swift
+│       ├── SyncRemoteDataSource.swift # push / pull through APIClient
 │       └── AuthRemoteRepository.swift
 │
 ├── Features/
@@ -904,6 +906,27 @@ struct SpendWiseApp: App {
 
 ---
 
+## Implementation notes (current code — these supersede the snippets above where they differ)
+
+- **Naming boundary:** local columns are camelCase, Postgres columns are snake_case. `PayloadGenerator`
+  converts keys to snake_case on push; `ServerRowWriter` converts back on pull and Realtime. Never send
+  camelCase keys to Supabase.
+- **sync-push applies partial changes safely:** each change is an UPDATE of the caller's row, falling back
+  to INSERT. A bulk `upsert` would overwrite the columns a partial change does not carry.
+- **Clearing `changed`:** only rows whose `changed` still equals the pushed snapshot are cleared, so an
+  edit made while a push is in flight is not lost.
+- **Deletes:** an AFTER DELETE trigger writes a tombstone to `sync_deletions` (Migration_v3); the payload
+  carries `deletes: [id]`. Server deletes remove the tombstone in the same transaction.
+- **Server writes:** `INSERT OR REPLACE … flag = 1`, skipped while the local row has unpushed changes.
+- **Pull:** once per sign-in and on pull-to-refresh, every synced table plus categories (categories are
+  served from URLCache for an hour). Realtime covers live changes for all three synced tables.
+- **Live UI:** `TransactionRepository.observeAll` wraps GRDB `ValueObservation`; Dashboard and
+  Transactions observe it, so Realtime writes update the balance without a reload.
+- **URL handling:** the SwiftUI App lifecycle ignores a plist `UISceneDelegate`; spendwise:// URLs arrive
+  through `.onOpenURL` and `DeepLinkRouter`.
+- **User ids** are stored lowercase to match Postgres UUID text.
+- **View models** are `ObservableObject`s owned by their view with `@StateObject` (never `@State`).
+
 ## Writing data locally — how to do it correctly
 
 Every local write MUST go through GRDB with `flag = 0` (default).
@@ -1501,6 +1524,7 @@ Add in Xcode → File → Add Package Dependencies:
 | Package | URL | Purpose |
 |---|---|---|
 | GRDB | `https://github.com/groue/GRDB.swift` | SQLite with trigger support |
+| Alamofire | `https://github.com/Alamofire/Alamofire` | HTTP layer (`Core/Network/APIClient.swift`) with URLCache response caching |
 | Supabase Swift | `https://github.com/supabase/supabase-swift` | Auth + REST + Realtime |
 | Fakery | `https://github.com/vadymmarkov/Fakery` | Test data (test target only) |
 

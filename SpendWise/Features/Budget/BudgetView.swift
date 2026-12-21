@@ -1,7 +1,11 @@
 import SwiftUI
 
 struct BudgetView: View {
-    @State var viewModel: BudgetViewModel
+    @StateObject private var viewModel: BudgetViewModel
+
+    init(viewModel: @autoclosure @escaping () -> BudgetViewModel) {
+        _viewModel = StateObject(wrappedValue: viewModel())
+    }
 
     var body: some View {
         NavigationStack {

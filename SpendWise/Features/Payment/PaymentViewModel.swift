@@ -113,7 +113,7 @@ final class PaymentViewModel: ObservableObject {
 
     private func startCallbackTimeout() {
         callbackTimeoutTask = Task {
-            try? await Task.sleep(nanoseconds: SyncConstants.callbackTimeoutNano)
+            try? await Task.sleep(for: SyncConstants.callbackTimeout)
             guard !Task.isCancelled else { return }
             Logger.payment.warning("Callback timeout — switching to polling")
             startPolling()
@@ -126,7 +126,7 @@ final class PaymentViewModel: ObservableObject {
             while attempt < SyncConstants.maxPollAttempts, !Task.isCancelled {
                 attempt += 1
                 state = .polling(attempt: attempt)
-                try? await Task.sleep(nanoseconds: SyncConstants.pollingIntervalNano)
+                try? await Task.sleep(for: SyncConstants.pollingInterval)
                 guard let upiPaymentId, !Task.isCancelled else { return }
                 if let status = try? await verifyUseCase.pollStatus(upiPaymentId: upiPaymentId) {
                     if status == "success" { state = .success(txnId: ""); return }
@@ -142,10 +142,4 @@ final class PaymentViewModel: ObservableObject {
         pollingTask?.cancel()
         state = .idle
     }
-}
-
-enum SyncConstants {
-    static let pollingIntervalNano: UInt64    = 10_000_000_000  // 10 seconds
-    static let callbackTimeoutNano: UInt64    = 180_000_000_000 // 3 minutes
-    static let maxPollAttempts: Int           = 5
 }

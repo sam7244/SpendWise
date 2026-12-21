@@ -5,7 +5,6 @@ serve(async (req) => {
   const authHeader = req.headers.get("Authorization")
   if (!authHeader) return new Response("Unauthorized", { status: 401 })
 
-  const { amount, note, categoryId } = await req.json()
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -17,16 +16,21 @@ serve(async (req) => {
   )
   if (userError || !user) return new Response("Unauthorized", { status: 401 })
 
+  const { amount, note, categoryId } = await req.json()
+  if (typeof amount !== "number" || !(amount > 0)) {
+    return new Response(JSON.stringify({ error: "amount must be a positive number" }), { status: 400 })
+  }
+
   const clientId = crypto.randomUUID()
 
   const { data: transaction, error: txError } = await supabase
     .from("transactions")
     .insert({
       user_id: user.id,
-      category_id: categoryId,
+      category_id: categoryId ?? null,
       title: note || "UPI Payment",
       amount,
-      type: "credit",
+      type: "debit",          // money leaving the user's account — an expense
       payment_method: "upi",
       status: "pending",
       client_id: clientId

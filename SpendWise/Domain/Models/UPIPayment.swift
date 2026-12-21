@@ -1,7 +1,7 @@
 import GRDB
 import Foundation
 
-struct UPIPayment: Identifiable, Codable, Equatable {
+nonisolated struct UPIPayment: Identifiable, Codable, Equatable {
     let id: String
     let userId: String
     var transactionId: String?
@@ -20,7 +20,7 @@ struct UPIPayment: Identifiable, Codable, Equatable {
     var flag: Int?
     var timestamp: String?
 
-    enum VerifiedStatus: String, Codable {
+    nonisolated enum VerifiedStatus: String, Codable {
         case pending
         case success
         case failed
@@ -28,6 +28,6 @@ struct UPIPayment: Identifiable, Codable, Equatable {
 
 }
 
-extension UPIPayment: FetchableRecord, PersistableRecord {
+nonisolated extension UPIPayment: FetchableRecord, PersistableRecord {
     static let databaseTableName = "upi_payments"
 }

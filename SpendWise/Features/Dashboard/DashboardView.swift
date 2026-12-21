@@ -1,9 +1,20 @@
 import SwiftUI
 
 struct DashboardView: View {
-    @State var viewModel: DashboardViewModel
+    // @StateObject: the view owns one view model for its lifetime and re-renders on @Published changes
+    @StateObject private var viewModel: DashboardViewModel
     let onAddTransaction: () -> Void
     let onViewAllTransactions: () -> Void
+
+    init(
+        viewModel: @autoclosure @escaping () -> DashboardViewModel,
+        onAddTransaction: @escaping () -> Void,
+        onViewAllTransactions: @escaping () -> Void
+    ) {
+        _viewModel = StateObject(wrappedValue: viewModel())
+        self.onAddTransaction = onAddTransaction
+        self.onViewAllTransactions = onViewAllTransactions
+    }
 
     var body: some View {
         NavigationStack {
@@ -43,8 +54,8 @@ struct DashboardView: View {
                     .accessibilityLabel("Sync now")
                 }
             }
-            .task { await viewModel.loadData() }
-            .refreshable { await viewModel.loadData() }
+            .task { await viewModel.observeTransactions() }
+            .refreshable { await viewModel.refreshSync() }
         }
     }
 }

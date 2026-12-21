@@ -1,9 +1,17 @@
 import SwiftUI
 
 struct AddTransactionView: View {
-    @State var viewModel: AddTransactionViewModel
+    @StateObject private var viewModel: AddTransactionViewModel
     @Environment(\.dismiss) private var dismiss
     let onSaved: (SpendWise.Transaction) -> Void
+
+    init(
+        viewModel: @autoclosure @escaping () -> AddTransactionViewModel,
+        onSaved: @escaping (SpendWise.Transaction) -> Void
+    ) {
+        _viewModel = StateObject(wrappedValue: viewModel())
+        self.onSaved = onSaved
+    }
 
     var body: some View {
         NavigationStack {

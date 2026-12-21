@@ -12,6 +12,9 @@ struct SpendWiseApp: App {
     var body: some Scene {
         WindowGroup {
             AppCoordinatorView()
+                .onOpenURL { url in
+                    Task { await DeepLinkRouter.handle(url) }
+                }
         }
     }
 
@@ -32,6 +35,4 @@ struct SpendWiseApp: App {
             )
         }
     }
-
-
 }

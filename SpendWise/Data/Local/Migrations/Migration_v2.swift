@@ -2,7 +2,7 @@ import GRDB
 
 // v2: Add upi_payments table
 
-enum Migration_v2 {
+nonisolated enum Migration_v2 {
     static func migrate(_ db: Database) throws {
         try db.execute(sql: """
             CREATE TABLE IF NOT EXISTS upi_payments (

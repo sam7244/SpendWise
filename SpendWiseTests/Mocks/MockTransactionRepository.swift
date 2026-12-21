@@ -52,4 +52,12 @@ final class MockTransactionRepository: TransactionRepository {
         }
         return result
     }
+
+    func observeAll(userId: String) -> AsyncThrowingStream<[SpendWise.Transaction], Error> {
+        let transactions = stubbedTransactions
+        return AsyncThrowingStream { continuation in
+            continuation.yield(transactions)
+            continuation.finish()
+        }
+    }
 }

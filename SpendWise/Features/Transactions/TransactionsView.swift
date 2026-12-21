@@ -41,8 +41,13 @@ struct TransactionRowView: View {
 }
 
 struct TransactionsView: View {
-    @ObservedObject var viewModel: TransactionsViewModel
+    @StateObject private var viewModel: TransactionsViewModel
     let onAdd: () -> Void
+
+    init(viewModel: @autoclosure @escaping () -> TransactionsViewModel, onAdd: @escaping () -> Void) {
+        _viewModel = StateObject(wrappedValue: viewModel())
+        self.onAdd = onAdd
+    }
 
     var body: some View {
         NavigationStack {
@@ -97,8 +102,8 @@ struct TransactionsView: View {
                     }
                 }
             }
-            .task { await viewModel.loadTransactions() }
-            .refreshable { await viewModel.loadTransactions() }
+            .task { await viewModel.observeTransactions() }
+            .refreshable { await viewModel.refresh() }
         }
     }
 }

@@ -1,4 +1,3 @@
-import Supabase
 import Foundation
 import OSLog
 
@@ -10,24 +9,20 @@ struct UPIVerificationResult {
 
 final class VerifyUPIPaymentUseCase {
 
-    init() {}
+    private let apiClient: APIClient
 
+    init(apiClient: APIClient = .shared) {
+        self.apiClient = apiClient
+    }
+
+    // Sends the UPI app's callback to the verify-upi-payment Edge Function.
+    // The server looks up the linked transaction itself — the client cannot pick it.
     func execute(
         upiPaymentId: String,
         transactionId: String?,
         callbackParams: UPICallbackParams
     ) async throws -> UPIVerificationResult {
-        guard let url = URL(string: "\(SupabaseConfig.url)/functions/v1/verify-upi-payment") else {
-            throw UPIPaymentError.networkUnavailable
-        }
-
-        let session = try await SupabaseManager.shared.client.auth.session
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
-
-        let params: [String: Any?] = [
+        let params: [String: String?] = [
             "Status": callbackParams.status,
             "txnId": callbackParams.txnId,
             "txnRef": callbackParams.txnRef,
@@ -35,20 +30,17 @@ final class VerifyUPIPaymentUseCase {
         ]
         let body: [String: Any] = [
             "upiPaymentId": upiPaymentId,
-            "transactionId": transactionId as Any,
             "callbackParams": params.compactMapValues { $0 }
         ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let (data, response) = try await URLSession.shared.data(for: request)
-
-        guard let httpResponse = response as? HTTPURLResponse,
-              httpResponse.statusCode == 200 else {
-            throw UPIPaymentError.verificationFailed(reason: "Verification request failed")
+        let json: [String: Any]
+        do {
+            json = try await apiClient.callFunction("verify-upi-payment", body: body)
+        } catch {
+            throw UPIPaymentError.verificationFailed(reason: error.localizedDescription)
         }
 
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let verifiedStatus = json["verifiedStatus"] as? String else {
+        guard let verifiedStatus = json["verifiedStatus"] as? String else {
             throw UPIPaymentError.verificationFailed(reason: "Invalid verification response")
         }
 
@@ -61,18 +53,12 @@ final class VerifyUPIPaymentUseCase {
         )
     }
 
-    // Poll Supabase directly for payment status
+    // Poll Supabase for the payment status — Postgres column is snake_case
     func pollStatus(upiPaymentId: String) async throws -> String? {
-        let result = try await SupabaseManager.shared.client
-            .from("upi_payments")
-            .select("verifiedStatus")
-            .eq("id", value: upiPaymentId)
-            .single()
-            .execute()
-
-        guard let json = try JSONSerialization.jsonObject(with: result.data) as? [String: Any] else {
-            return nil
-        }
-        return json["verifiedStatus"] as? String
+        let rows = try await apiClient.fetchRows(table: "upi_payments", query: [
+            URLQueryItem(name: "select", value: "verified_status"),
+            URLQueryItem(name: "id", value: "eq.\(upiPaymentId)")
+        ])
+        return rows.first?["verified_status"] as? String
     }
 }

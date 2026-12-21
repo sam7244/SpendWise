@@ -3,7 +3,7 @@ import GRDB
 // v1: Initial schema
 // All synced tables include: changed TEXT, flag INTEGER, timestamp TEXT
 
-enum Migration_v1 {
+nonisolated enum Migration_v1 {
     static func migrate(_ db: Database) throws {
         // transactions
         try db.execute(sql: """

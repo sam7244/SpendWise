@@ -84,8 +84,12 @@ CREATE POLICY "Users can read their own and default categories"
     ON public.categories FOR SELECT
     USING (auth.uid() = user_id OR is_default = TRUE);
 
--- Enable Realtime on transactions
+-- Enable Realtime on every synced table (device pulls live changes through RealtimeManager)
 ALTER PUBLICATION supabase_realtime ADD TABLE public.transactions;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.budgets;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.upi_payments;
+-- DELETE events carry only the primary key (RLS) and cannot be filtered by user_id;
+-- the device only needs the id to remove its local copy
 
 -- Default categories seed
 INSERT INTO public.categories (id, user_id, name, icon, color, is_default) VALUES

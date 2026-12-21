@@ -11,4 +11,8 @@ protocol TransactionRepository {
     func delete(id: String) async throws
     func totalSpend(userId: String, month: Int, year: Int) async throws -> Double
     func spendByCategory(userId: String, month: Int, year: Int) async throws -> [String: Double]
+
+    // Emits the user's transactions (newest first) now and again after every change to the
+    // table — local writes, the initial pull and Realtime events alike
+    func observeAll(userId: String) -> AsyncThrowingStream<[Transaction], Error>
 }

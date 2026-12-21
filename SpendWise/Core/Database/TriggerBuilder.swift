@@ -2,12 +2,12 @@ import GRDB
 import Foundation
 
 // Column type hint for JSON-aware trigger generation
-enum ColumnType {
+nonisolated enum ColumnType: Sendable {
     case standard
     case json
 }
 
-final class TriggerBuilder {
+nonisolated final class TriggerBuilder: Sendable {
 
     private let dbQueue: DatabaseQueue
 
@@ -35,10 +35,40 @@ final class TriggerBuilder {
             batchIndex: batchIndex
         )
 
+        // Built outside the write block — getPrimaryKeys reads the database and GRDB is not reentrant
+        let deleteSQL = buildDeleteTrigger(tableName: tableName, batchIndex: batchIndex)
+
         try dbQueue.write { db in
             try db.execute(sql: insertSQL)
             try db.execute(sql: updateSQL)
+
+            // Delete tombstones need the sync_deletions table (Migration_v3)
+            if let deleteSQL, try db.tableExists(PayloadGenerator.deletionsTable) {
+                try db.execute(sql: deleteSQL)
+            }
         }
+    }
+
+    // MARK: - DELETE trigger
+    // Fires AFTER DELETE and records a tombstone in sync_deletions.
+    // Server-originated deletes (Realtime) remove the tombstone inside the same
+    // write transaction, so they are never pushed back up.
+    // INSERT OR REPLACE does not fire this trigger (recursive_triggers is off).
+
+    private func buildDeleteTrigger(tableName: String, batchIndex: Int) -> String? {
+        guard let primaryKey = getPrimaryKeys(for: tableName).first else { return nil }
+        let triggerName = "delete_\(tableName)_batch\(batchIndex)"
+
+        var sql = "DROP TRIGGER IF EXISTS \(triggerName);\n"
+        sql += "CREATE TRIGGER IF NOT EXISTS \(triggerName)\n"
+        sql += "AFTER DELETE ON \(tableName)\n"
+        sql += "FOR EACH ROW\n"
+        sql += "BEGIN\n"
+        sql += "  INSERT OR REPLACE INTO \(PayloadGenerator.deletionsTable) (tableName, rowId, deletedAt)\n"
+        sql += "  VALUES ('\(tableName)', OLD.\(primaryKey), "
+        sql += "(strftime('%s', 'now') || substr(strftime('%f', 'now'), 4)));\n"
+        sql += "END;"
+        return sql
     }
 
     // MARK: - INSERT trigger

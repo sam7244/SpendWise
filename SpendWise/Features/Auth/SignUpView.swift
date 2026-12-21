@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SignUpView: View {
-    @State private var viewModel = SignUpViewModel()
+    @StateObject private var viewModel = SignUpViewModel()
     let onSignUp: (User) -> Void
     let onShowLogin: () -> Void
 

@@ -1,7 +1,7 @@
 import GRDB
 import Foundation
 
-struct Transaction: Identifiable, Codable, Equatable {
+nonisolated struct Transaction: Identifiable, Codable, Equatable {
     let id: String
     let userId: String
     var categoryId: String?
@@ -23,12 +23,12 @@ struct Transaction: Identifiable, Codable, Equatable {
     var flag: Int?
     var timestamp: String?
 
-    enum TransactionType: String, Codable, CaseIterable {
+    nonisolated enum TransactionType: String, Codable, CaseIterable {
         case debit
         case credit
     }
 
-    enum PaymentMethod: String, Codable, CaseIterable {
+    nonisolated enum PaymentMethod: String, Codable, CaseIterable {
         case upi
         case cash
         case card
@@ -36,7 +36,7 @@ struct Transaction: Identifiable, Codable, Equatable {
         case manual
     }
 
-    enum TransactionStatus: String, Codable {
+    nonisolated enum TransactionStatus: String, Codable {
         case pending
         case completed
         case failed
@@ -44,6 +44,6 @@ struct Transaction: Identifiable, Codable, Equatable {
 
 }
 
-extension Transaction: FetchableRecord, PersistableRecord {
+nonisolated extension Transaction: FetchableRecord, PersistableRecord {
     static let databaseTableName = "transactions"
 }

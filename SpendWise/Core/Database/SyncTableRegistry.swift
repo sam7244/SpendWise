@@ -4,13 +4,13 @@ import Foundation
 // Defines which tables participate in CDC sync and which columns to track
 // Replaces Sclera's globalTimestampTable
 
-struct SyncTableConfig {
+nonisolated struct SyncTableConfig: Sendable {
     let tableName: String
     let columns: [String]                        // columns to include in changed JSON
     let columnTypes: [String: ColumnType]        // mark JSON columns for recursive diff
 }
 
-final class SyncTableRegistry {
+nonisolated final class SyncTableRegistry: Sendable {
 
     static let shared = SyncTableRegistry()
 
@@ -45,6 +45,13 @@ final class SyncTableRegistry {
     // Table names as array — used by PayloadGenerator
     var tableNames: [String] {
         syncTables.map { $0.tableName }
+    }
+
+    // Tables that are pulled from the server but never pushed
+    let pullOnlyTables: [String] = ["categories"]
+
+    func config(for tableName: String) -> SyncTableConfig? {
+        syncTables.first { $0.tableName == tableName }
     }
 
     private init() {}

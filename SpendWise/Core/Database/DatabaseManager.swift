@@ -5,11 +5,11 @@ import OSLog
 // GRDB database setup with migrations
 // Called once at app launch via DatabaseManager.shared
 
-final class DatabaseManager {
+nonisolated final class DatabaseManager: Sendable {
 
     static let shared = DatabaseManager()
 
-    private(set) var dbQueue: DatabaseQueue
+    let dbQueue: DatabaseQueue
 
     private init() {
         do {
@@ -45,11 +45,16 @@ final class DatabaseManager {
             try Migration_v2.migrate(db)
         }
 
+        // v3: Delete tombstones for CDC + lowercase user ids to match Supabase UUIDs
+        migrator.registerMigration("v3_sync_deletions") { db in
+            try Migration_v3.migrate(db)
+        }
+
         try migrator.migrate(dbQueue)
     }
 }
 
-extension Logger {
+nonisolated extension Logger {
     static let db = Logger(subsystem: "com.spendwise", category: "Database")
     static let sync = Logger(subsystem: "com.spendwise", category: "Sync")
     static let payment = Logger(subsystem: "com.spendwise", category: "Payment")

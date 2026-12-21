@@ -17,6 +17,32 @@ final class TransactionLocalRepository: TransactionRepository {
         }
     }
 
+    // GRDB ValueObservation — re-fetches whenever the transactions table changes,
+    // including rows written by RealtimeManager (flag = 1), so balances update live
+    func observeAll(userId: String) -> AsyncThrowingStream<[Transaction], Error> {
+        let observation = ValueObservation.tracking { db in
+            try Transaction
+                .filter(Column("userId") == userId)
+                .order(Column("transactionDate").desc)
+                .fetchAll(db)
+        }
+        let dbQueue = self.dbQueue
+
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    for try await transactions in observation.values(in: dbQueue) {
+                        continuation.yield(transactions)
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     func fetch(id: String) async throws -> Transaction? {
         try await dbQueue.read { db in
             try Transaction.fetchOne(db, key: id)

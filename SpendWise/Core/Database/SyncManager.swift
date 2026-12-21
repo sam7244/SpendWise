@@ -1,34 +1,57 @@
-import Supabase
 import Foundation
 import GRDB
 import OSLog
 
 // Orchestrates the full CDC sync cycle:
-// 1. Wait for network
-// 2. Push local changes (changed != '{}')
-// 3. On 200: clear changed = '{}'
-// 4. Pull server changes via Realtime (handled separately by RealtimeManager)
+// 1. Wait for network (NetworkMonitor)
+// 2. Push local changes (changed != '{}') and delete tombstones to the sync-push Edge Function
+// 3. On 200: clear `changed` — only on rows that were not edited again while the push was in flight
+// 4. Pull: fetch every row the user owns and save it with flag = 1 (once per sign-in and on manual refresh)
+// 5. Live server changes arrive through RealtimeManager
+
+nonisolated enum SyncConstants {
+    static let backgroundSyncInterval: Duration = .seconds(30)
+    static let pollingInterval: Duration = .seconds(10)
+    static let callbackTimeout: Duration = .seconds(180)
+    static let maxPollAttempts = 5
+}
 
 actor SyncManager {
     static let shared = SyncManager()
 
-    private let dbQueue = DatabaseManager.shared.dbQueue
+    private let dbQueue: DatabaseQueue
     private let networkMonitor = NetworkMonitor.shared
     private let payloadGenerator: PayloadGenerator
+    private let remoteDataSource: SyncRemoteDataSource
+    private let rowWriter: ServerRowWriter
+    private let registry: SyncTableRegistry
     private var syncTask: Task<Void, Never>?
     private(set) var isSyncing: Bool = false
+    private(set) var lastSyncError: String?
 
-    private init() {
-        self.payloadGenerator = PayloadGenerator(dbQueue: DatabaseManager.shared.dbQueue)
+    init(
+        dbQueue: DatabaseQueue = DatabaseManager.shared.dbQueue,
+        remoteDataSource: SyncRemoteDataSource = SupabaseSyncRemoteDataSource(),
+        registry: SyncTableRegistry = .shared
+    ) {
+        self.dbQueue = dbQueue
+        self.payloadGenerator = PayloadGenerator(dbQueue: dbQueue, registry: registry)
+        self.remoteDataSource = remoteDataSource
+        self.rowWriter = ServerRowWriter(dbQueue: dbQueue)
+        self.registry = registry
     }
 
     func startBackgroundSync() {
-        syncTask = Task.detached(priority: .utility) { [weak self] in
-            guard let self else { return }
+        guard syncTask == nil else { return }
+        syncTask = Task(priority: .utility) {
+            await networkMonitor.waitForConnection()
+            await performFullSync()     // push pending offline work, then pull the server state
+
             while !Task.isCancelled {
-                await self.networkMonitor.waitForConnection()
-                await self.performPushSync()
-                try? await Task.sleep(nanoseconds: 30_000_000_000) // 30s interval
+                try? await Task.sleep(for: SyncConstants.backgroundSyncInterval)
+                guard !Task.isCancelled else { break }
+                await networkMonitor.waitForConnection()
+                await performPushSync()
             }
         }
     }
@@ -38,9 +61,15 @@ actor SyncManager {
         syncTask = nil
     }
 
-    // Trigger immediate sync — call after UPI payment verification
+    // Immediate push — called after UPI verification and local writes that should go up now
     func syncNow() async {
         await performPushSync()
+    }
+
+    // Push then pull — pull-to-refresh / manual sync button
+    func performFullSync() async {
+        await performPushSync()
+        await performPull()
     }
 
     // MARK: - Push cycle
@@ -50,69 +79,66 @@ actor SyncManager {
         isSyncing = true
         defer { isSyncing = false }
 
-        let payload = payloadGenerator.generatePushPayload()
-        guard !payload.isEmpty else { return }
-
         do {
-            Logger.sync.info("Push payload generated: \(payload.count) tables")
-            try await pushToSupabase(payload: payload)
-            clearChangedColumns(for: payload)
+            let batch = try payloadGenerator.generatePushBatch()
+            guard !batch.isEmpty else { return }
+
+            Logger.sync.info("Push payload generated: \(batch.payload.count) tables, \(batch.pushedRows.count) rows")
+            try await remoteDataSource.push(payload: batch.payload)
+            try clearPushedChanges(batch)
+            lastSyncError = nil
             Logger.sync.info("Sync push completed successfully")
         } catch {
-            // Network failed mid-push — changes remain in changed column
-            // Will retry on next sync cycle automatically
-            Logger.network.error("Push failed: \(error.localizedDescription) — will retry")
+            // Network failed mid-push — changes stay in `changed` and are retried next cycle
+            lastSyncError = error.localizedDescription
+            Logger.sync.error("Push failed: \(error.localizedDescription) — will retry")
         }
     }
 
-    // POST payload to Supabase Edge Function
-    private func pushToSupabase(payload: [[String: Any]]) async throws {
-        guard let url = URL(string: "\(SupabaseConfig.url)/functions/v1/sync-push") else { return }
-
-        let session = try await SupabaseManager.shared.client.auth.session
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
-        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-
-        let (_, response) = try await URLSession.shared.data(for: request)
-
-        guard let httpResponse = response as? HTTPURLResponse,
-              httpResponse.statusCode == 200 else {
-            throw SyncError.pushFailed
-        }
-    }
-
-    // Clear changed = '{}' on all rows that were pushed
-    // Called only after confirmed 200 from server
-    private func clearChangedColumns(for payload: [[String: Any]]) {
-        try? dbQueue.write { db in
-            for tablePayload in payload {
-                guard let tableName = tablePayload["tablename"] as? String,
-                      let changes = tablePayload["changes"] as? [[String: Any]] else { continue }
-
-                // Get primary key for this table
-                let pkRows = try Row.fetchAll(db, sql: "PRAGMA table_info(\(tableName))")
-                let primaryKeys = pkRows
-                    .filter { $0["pk"] as Int > 0 }
-                    .map { $0["name"] as String }
-
-                guard let pk = primaryKeys.first else { continue }
-
-                // Clear changed column for each pushed row
-                for change in changes {
-                    guard let pkValue = change[pk] as? String else { continue }
-                    try db.execute(
-                        sql: "UPDATE \(tableName) SET changed = '{}' WHERE \(pk) = ?",
-                        arguments: [pkValue]
-                    )
-                }
+    // Called only after a confirmed 2xx from the server.
+    // `changed` is compared with the pushed snapshot: if the user edited the row while the
+    // request was in flight, the trigger merged the new diff into `changed` and the row is
+    // left pending for the next cycle instead of losing that edit.
+    private func clearPushedChanges(_ batch: PushBatch) throws {
+        try dbQueue.write { db in
+            for row in batch.pushedRows {
+                try db.execute(
+                    sql: """
+                    UPDATE \(row.tableName) SET changed = '{}'
+                    WHERE \(row.primaryKey) = ? AND changed = ?
+                    """,
+                    arguments: [row.rowId, row.changedSnapshot]
+                )
+            }
+            for deletion in batch.pushedDeletions {
+                try db.execute(
+                    sql: "DELETE FROM \(PayloadGenerator.deletionsTable) WHERE tableName = ? AND rowId = ?",
+                    arguments: [deletion.tableName, deletion.rowId]
+                )
             }
         }
     }
 
-    enum SyncError: Error {
-        case pushFailed
+    // MARK: - Pull
+
+    private func performPull() async {
+        guard await networkMonitor.isConnected else { return }
+
+        for tableName in registry.tableNames {
+            do {
+                let rows = try await remoteDataSource.fetchAllRows(table: tableName)
+                let written = try rowWriter.save(rows: rows, into: tableName)
+                Logger.sync.info("Pulled \(written) rows into \(tableName)")
+            } catch {
+                Logger.sync.error("Pull failed for \(tableName): \(error.localizedDescription)")
+            }
+        }
+
+        do {
+            let categories = try await remoteDataSource.fetchCategories()
+            try rowWriter.save(rows: categories, into: "categories")
+        } catch {
+            Logger.sync.error("Category pull failed: \(error.localizedDescription)")
+        }
     }
 }

@@ -1,7 +1,7 @@
 import GRDB
 import Foundation
 
-struct Category: Identifiable, Codable, Equatable {
+nonisolated struct Category: Identifiable, Codable, Equatable {
     let id: String
     let userId: String?
     var name: String
@@ -27,6 +27,6 @@ struct Category: Identifiable, Codable, Equatable {
 
 }
 
-extension Category: FetchableRecord, PersistableRecord {
+nonisolated extension Category: FetchableRecord, PersistableRecord {
     static let databaseTableName = "categories"
 }

@@ -1,7 +1,11 @@
 import SwiftUI
 
 struct AnalyticsView: View {
-    @State var viewModel: AnalyticsViewModel
+    @StateObject private var viewModel: AnalyticsViewModel
+
+    init(viewModel: @autoclosure @escaping () -> AnalyticsViewModel) {
+        _viewModel = StateObject(wrappedValue: viewModel())
+    }
 
     var body: some View {
         NavigationStack {

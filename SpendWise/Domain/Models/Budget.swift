@@ -1,7 +1,7 @@
 import GRDB
 import Foundation
 
-struct Budget: Identifiable, Codable, Equatable {
+nonisolated struct Budget: Identifiable, Codable, Equatable {
     let id: String
     let userId: String
     var categoryId: String?
@@ -16,13 +16,13 @@ struct Budget: Identifiable, Codable, Equatable {
     var flag: Int?
     var timestamp: String?
 
-    enum BudgetPeriod: String, Codable, CaseIterable {
+    nonisolated enum BudgetPeriod: String, Codable, CaseIterable {
         case monthly
         case weekly
     }
 
 }
 
-extension Budget: FetchableRecord, PersistableRecord {
+nonisolated extension Budget: FetchableRecord, PersistableRecord {
     static let databaseTableName = "budgets"
 }

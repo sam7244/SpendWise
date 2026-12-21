@@ -47,6 +47,7 @@ final class AppCoordinator: ObservableObject {
 
     func handleSignOut() {
         currentUser = nil
+        APIClient.shared.clearCache()   // cached responses belong to the previous user
         Task {
             await SyncManager.shared.stopSync()
             await RealtimeManager.shared.unsubscribe()
@@ -146,7 +147,8 @@ struct MainTabView: View {
 
             SettingsView(
                 viewModel: SettingsViewModel(
-                    currentUser: coordinator.currentUser
+                    currentUser: coordinator.currentUser,
+                    onSignOut: { coordinator.handleSignOut() }
                 )
             )
             .tabItem {

@@ -1,7 +1,11 @@
 import SwiftUI
 
 struct FilterView: View {
-    @State var viewModel: FilterViewModel
+    @StateObject private var viewModel: FilterViewModel
+
+    init(viewModel: @autoclosure @escaping () -> FilterViewModel) {
+        _viewModel = StateObject(wrappedValue: viewModel())
+    }
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {

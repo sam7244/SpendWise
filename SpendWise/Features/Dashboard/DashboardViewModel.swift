@@ -21,43 +21,68 @@ final class DashboardViewModel: ObservableObject {
         self.currentUser = currentUser
     }
 
+    // One-shot load — used by tests and as the first paint before the observation emits
     func loadData() async {
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
 
         do {
-            async let allTransactions = transactionRepository.fetchAll(userId: currentUser.id)
-            async let recent = transactionRepository.fetchRecent(userId: currentUser.id, limit: 5)
-
-            let calendar = Calendar.current
-            let now = Date()
-            let month = calendar.component(.month, from: now)
-            let year = calendar.component(.year, from: now)
-
-            async let spend = transactionRepository.totalSpend(
-                userId: currentUser.id,
-                month: month,
-                year: year
-            )
-
-            transactions = try await allTransactions
-            recentTransactions = try await recent
-            monthlySpend = try await spend
-
-            totalBalance = transactions.reduce(0) { sum, tx in
-                tx.type == .credit ? sum + tx.amount : sum - tx.amount
-            }
+            apply(try await transactionRepository.fetchAll(userId: currentUser.id))
         } catch {
             errorMessage = error.localizedDescription
             Logger.sync.error("Dashboard load failed: \(error.localizedDescription)")
         }
     }
 
+    // Live updates — runs for the lifetime of the view (.task cancels it on disappear).
+    // Every local write, pulled row and Realtime event re-emits, so the balance card
+    // updates the moment a UPI payment is verified on the server.
+    func observeTransactions() async {
+        do {
+            for try await latest in transactionRepository.observeAll(userId: currentUser.id) {
+                apply(latest)
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            errorMessage = error.localizedDescription
+            Logger.sync.error("Dashboard observation failed: \(error.localizedDescription)")
+        }
+    }
+
     func refreshSync() async {
         isSyncing = true
-        await SyncManager.shared.syncNow()
-        await loadData()
+        await SyncManager.shared.performFullSync()
         isSyncing = false
     }
+
+    // MARK: - Derived values
+
+    private func apply(_ allTransactions: [Transaction]) {
+        transactions = allTransactions
+
+        // Failed payments never moved money
+        let settled = allTransactions.filter { $0.status != .failed }
+
+        totalBalance = settled.reduce(0) { sum, transaction in
+            transaction.type == .credit ? sum + transaction.amount : sum - transaction.amount
+        }
+
+        let calendar = Calendar.current
+        let now = Date()
+        monthlySpend = settled
+            .filter { transaction in
+                guard transaction.type == .debit,
+                      let date = Date.from(isoString: transaction.transactionDate) else { return false }
+                return calendar.isDate(date, equalTo: now, toGranularity: .month)
+            }
+            .reduce(0) { $0 + $1.amount }
+
+        recentTransactions = Array(allTransactions.prefix(DashboardConstants.recentTransactionCount))
+    }
+}
+
+enum DashboardConstants {
+    static let recentTransactionCount = 5
 }

@@ -2,7 +2,7 @@ import Supabase
 import Foundation
 
 // Supabase configuration — read from environment / build settings
-enum SupabaseConfig {
+nonisolated enum SupabaseConfig {
     static var url: String {
         Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String ?? ""
     }
@@ -12,7 +12,7 @@ enum SupabaseConfig {
 }
 
 // Singleton Supabase client — used by remote repositories and SyncManager
-final class SupabaseManager {
+nonisolated final class SupabaseManager: Sendable {
     static let shared = SupabaseManager()
 
     let client: SupabaseClient

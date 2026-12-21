@@ -1,6 +1,15 @@
 {
-  "originHash" : "25dffdfbddf4769ef1911d2179fe70d9050f573475ba6b4779f9a8f0c6993115",
+  "originHash" : "9ef4787223b7830dbb3852e62bf4991a8fa2c0fb5949df9bbf2c07105a0e0c51",
   "pins" : [
+    {
+      "identity" : "alamofire",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Alamofire/Alamofire.git",
+      "state" : {
+        "revision" : "bda9ed57d72988a3a2ada33d824583541f86eac6",
+        "version" : "5.12.2"
+      }
+    },
     {
       "identity" : "grdb.swift",
       "kind" : "remoteSourceControl",

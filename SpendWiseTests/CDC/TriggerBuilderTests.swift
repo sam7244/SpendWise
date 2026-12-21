@@ -96,11 +96,11 @@ final class TriggerBuilderTests: XCTestCase {
             )
         }
 
-        // Local update — flag stays 0 (same as flag=1 on UPDATE? No — update trigger fires when OLD.flag = NEW.flag)
-        // Reset changed to {} and update locally
+        // Local edit of a server row — the app never touches `flag`, so OLD.flag = NEW.flag
+        // and the UPDATE trigger fires
         try await dbQueue.write { db in
             try db.execute(
-                sql: "UPDATE test_items SET title = ?, flag = 0 WHERE id = ?",
+                sql: "UPDATE test_items SET title = ? WHERE id = ?",
                 arguments: ["Updated Title", "id-3"]
             )
         }
@@ -110,10 +110,33 @@ final class TriggerBuilderTests: XCTestCase {
         }
 
         let changedStr = row?["changed"] as? String ?? "{}"
-        let data = changedStr.data(using: .utf8)!
-        let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let data = try XCTUnwrap(changedStr.data(using: .utf8))
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         // Title changed, amount did not — only title should be in changed
-        XCTAssertNotNil(json?["title"])
+        XCTAssertEqual(json?["title"] as? String, "Updated Title")
+        XCTAssertNil(json?["amount"], "Unchanged columns must not be captured")
+    }
+
+    func testUpdateTriggerSkipsServerWrite() async throws {
+        try triggerBuilder.registerTriggers(
+            tableName: "test_items",
+            columns: ["title", "amount"]
+        )
+
+        try await dbQueue.write { db in
+            try db.execute(
+                sql: "INSERT INTO test_items (id, title, amount) VALUES (?, ?, ?)",
+                arguments: ["id-4", "Local", 50.0]
+            )
+            try db.execute(sql: "UPDATE test_items SET changed = '{}' WHERE id = 'id-4'")
+            // Sync engine marks the write as server-originated: flag 0 -> 1
+            try db.execute(sql: "UPDATE test_items SET title = 'From server', flag = 1 WHERE id = 'id-4'")
+        }
+
+        let changed = try await dbQueue.read { db in
+            try String.fetchOne(db, sql: "SELECT changed FROM test_items WHERE id = 'id-4'")
+        }
+        XCTAssertEqual(changed, "{}")
     }
 
     func testTimestampIsSetOnInsert() async throws {
